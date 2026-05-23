@@ -1,0 +1,41 @@
+#!/usr/bin/env bash
+
+set -euo pipefail
+
+declare -A seen=()
+sources=()
+
+while IFS= read -r target; do
+  case "$target" in
+    usr/lib/modules/*/dtb | usr/lib/modules/*/dtb/)
+      source="${target%/}"
+      ;;
+    usr/lib/modules/*/dtb/*)
+      source="${target%%/dtb/*}/dtb"
+      ;;
+    *)
+      continue
+      ;;
+  esac
+
+  if [[ -v "seen[$source]" ]]; then
+    continue
+  fi
+
+  seen["$source"]=1
+  sources+=("$source")
+done
+
+if (( ${#sources[@]} == 0 )); then
+  exit 0
+fi
+
+install -d -m 755 /boot/dtb
+
+for source in "${sources[@]}"; do
+  if [[ ! -d "$source" ]]; then
+    continue
+  fi
+
+  cp -a -- "$source"/. /boot/dtb/
+done
